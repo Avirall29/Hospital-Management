@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hospital Management</title>
+
+    <style>
+        body {
+            background: url("https://images.unsplash.com/photo-1586773860418-d37222d8fce3") center/cover;
+            margin: 0;
+            font-family: Arial, Helvetica, sans-serif;
+        }
+
+        /* NAVBAR */
+        .navbar {
+            background: #0b1e8a;
+            padding: 15px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo {
+            color: white;
+            font-size: 22px;
+            font-weight: bold;
+        }
+
+        .nav-links a {
+            color: white;
+            margin: 0 12px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        /* DASHBOARD */
+        .dashboard {
+            display: flex;
+            justify-content: center;
+            margin: 20px;
+        }
+
+        .card {
+            background: white;
+            padding: 20px 40px;
+            border-radius: 10px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+            text-align: center;
+        }
+
+        .card h3 {
+            margin: 0;
+            color: #0b1e8a;
+        }
+
+        .card p {
+            font-size: 30px;
+            font-weight: bold;
+        }
+
+        /* HERO */
+        .hero {
+            height: 40vh;
+            display: flex;
+            align-items: center;
+            padding-left: 60px;
+            color: white;
+        }
+
+        .hero-text {
+            background: rgba(0, 0, 0, 0.5);
+            padding: 30px;
+            border-radius: 10px;
+        }
+
+        /* SECTIONS */
+        .section {
+            padding: 40px;
+            max-width: 600px;
+            margin: auto;
+            display: none;
+            background: white;
+            border-radius: 10px;
+        }
+
+        input {
+            padding: 10px;
+            width: 100%;
+            margin: 8px 0;
+        }
+
+        button {
+            padding: 12px;
+            background: #2c7be5;
+            color: white;
+            border: none;
+            cursor: pointer;
+            width: 100%;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th,
+        td {
+            padding: 10px;
+            border: 1px solid #ccc;
+            text-align: center;
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- NAVBAR -->
+    <div class="navbar">
+        <div class="logo">Hospital Management</div>
+        <div class="nav-links">
+            <a onclick="showSection('search')">Search</a>
+            <a onclick="showSection('appointment')">Appointment</a>
+            <a onclick="showSection('addPatient')">Add Patient</a>
+            <a onclick="showSection('addDoctor')">Add Doctor</a>
+        </div>
+    </div>
+
+    <!-- DASHBOARD -->
+    <div class="dashboard">
+
+        <div class="card">
+            <h3>Total Patients</h3>
+            <p id="patientCount">0</p>
+        </div>
+
+        <div class="card">
+            <h3>Total Doctors</h3>
+            <p id="doctorCount">0</p>
+        </div>
+
+    </div>
+
+
+    <!-- HERO -->
+    <div class="hero">
+        <div class="hero-text">
+            <h1>Better care for your health</h1>
+        </div>
+    </div>
+
+    <!-- ADD PATIENT -->
+    <div id="addPatient" class="section">
+        <h2>Add Patient</h2>
+        <input id="pname" placeholder="Name">
+        <input id="page" placeholder="Age">
+        <input id="pdisease" placeholder="Disease">
+        <button onclick="addPatient()">Add</button>
+    </div>
+
+    <!-- SEARCH -->
+    <div id="search" class="section">
+        <h2>Search Patient</h2>
+        <input id="searchBox" placeholder="Enter name..." onkeyup="searchPatient()">
+        <table>
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>Age</th>
+                    <th>Disease</th>
+                </tr>
+            </thead>
+            <tbody id="patientTable"></tbody>
+        </table>
+    </div>
+
+    <!-- ADD DOCTOR -->
+    <div id="addDoctor" class="section">
+        <h2>Add Doctor</h2>
+        <input id="dname" placeholder="Name">
+        <input id="dspec" placeholder="Specialization">
+        <input id="dexp" placeholder="Experience">
+        <button onclick="addDoctor()">Add</button>
+    </div>
+
+    <!-- APPOINTMENT -->
+    <div id="appointment" class="section">
+        <h2>Make Appointment</h2>
+        <input id="apname" placeholder="Patient Name">
+        <input id="adname" placeholder="Doctor Name">
+        <input id="adate" type="date">
+        <button onclick="addAppointment()">Book</button>
+    </div>
+
+    <script>
+
+const API = "http://127.0.0.1:5000";
+
+/* VALIDATION */
+function isValidName(name) {
+    return /^[A-Za-z\s]+$/.test(name);
+}
+
+/* COUNT PATIENTS */
+async function loadPatientCount() {
+    const res = await fetch(API + "/countPatients");
+    const data = await res.json();
+    document.getElementById("patientCount").innerText = data.total;
+}
+
+/* COUNT DOCTORS */
+async function loadDoctorCount() {
+    const res = await fetch(API + "/countDoctors");
+    const data = await res.json();
+    document.getElementById("doctorCount").innerText = data.total;
+}
+
+/* SHOW SECTION */
+function showSection(id) {
+    document.querySelectorAll(".section")
+        .forEach(s => s.style.display = "none");
+
+    document.getElementById(id).style.display = "block";
+}
+
+/* ADD PATIENT */
+async function addPatient() {
+    const name = pname.value;
+    const age = page.value;
+    const disease = pdisease.value;
+
+    const res = await fetch(API + "/addPatient", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name, age, disease })
+    });
+
+    alert(await res.text());
+    loadPatientCount();
+}
+
+/* SEARCH */
+async function searchPatient() {
+    const val = searchBox.value;
+
+    const res = await fetch(API + "/search/" + val);
+    const data = await res.json();
+
+    patientTable.innerHTML = "";
+
+    data.forEach(p => {
+        patientTable.innerHTML += `
+        <tr>
+            <td>${p.name}</td>
+            <td>${p.age}</td>
+            <td>${p.disease}</td>
+        </tr>`;
+    });
+}
+
+/* ADD DOCTOR */
+async function addDoctor() {
+    const res = await fetch(API + "/addDoctor", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+            name: dname.value,
+            specialization: dspec.value,
+            experience: dexp.value
+        })
+    });
+
+    alert(await res.text());
+    loadDoctorCount();
+}
+
+/* APPOINTMENT */
+async function addAppointment() {
+
+    const date = adate.value;
+    const today = new Date().toISOString().split("T")[0];
+
+    if (!date) {
+        alert("Select a date");
+        return;
+    }
+
+    if (date < today) {
+        alert("Past dates are not allowed");
+        return;
+    }
+
+    const res = await fetch(API + "/addAppointment", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+            patient_name: apname.value,
+            doctor_name: adname.value,
+            date: date
+        })
+    });
+
+    alert(await res.text());
+}
+
+/* LOAD COUNTS */
+loadPatientCount();
+loadDoctorCount();
+
+</script>
+
+
+
+</body>
+
+</html>
